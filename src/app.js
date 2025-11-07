@@ -1,33 +1,82 @@
-const dateInput = document.querySelector("#dateInput");
-const addTaskBtn = document.querySelector("#addTaskBtn");
-const taskTitleInput = document.querySelector("#taskTitle");
-const todoDisplay = document.querySelector("#todoRenderDiv");
+const taskInitBtn = document.getElementById("taskInitBtn");
+const taskTitleInput = document.getElementById("taskTitle");
+const dateInput = document.getElementById("dateInput");
+const dialog = document.getElementById("dialog");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const todoRenderDiv = document.getElementById("todoRenderDiv");
 let option = { year: "numeric", month: "long", day: "numeric" };
 
-const now = new Date();
-const isoString = now.toISOString();
-const dateTimeLocal = isoString.substring(0, 16);
-dateInput.min = dateTimeLocal;
+const today = new Date().toISOString().split("T")[0];
+dateInput.min = today;
 
 let todos = [];
 
+const addTask = () => {
+  let dueDate;
+  if (dateInput.value !== "") {
+    dueDate = dateInput.value;
+  } else {
+    dueDate = "until completed";
+  }
+  let task = {
+    title: taskTitleInput.value,
+    date: dueDate,
+    status: "due",
+  };
+  todos.push(task);
+  taskTitleInput.value = "";
+  dateInput.value = "";
+};
+
 const renderTodos = () => {
+  let statusClass;
+  let statusClassText;
+  let statusDueDate;
+  let statusCompBtn;
+  let marker;
+  let statusDelBtn;
+  todoRenderDiv.innerHTML = "";
+
   todos.forEach((todo, index) => {
-    let date = new Date(todo.dueDate);
-    let fDate = date.toLocaleDateString("en", option);
-    let div = document.createElement("div");
+    //
+    if (todo.status === "done") {
+      statusClass = "bg-slate-900/10 border-slate-900";
+      statusClassText = "text-slate-800";
+      statusCompBtn = "text-slate-600 hover:text-slate-500";
+      statusDueDate = "text-slate-800";
+      statusDelBtn = "text-slate-700";
+      marker = "Unmark as done";
+    } else {
+      statusClass = "border-slate-800 bg-slate-950 md:hover:bg-gray-900/50";
+      statusClassText = "text-white";
+      statusCompBtn = "hover:text-green-500";
+      statusDueDate = " text-slate-600";
+      statusDelBtn = "text-white";
+      marker = "Mark as done";
+    }
 
-    div.innerHTML = `
-        <div 
-          class="p-3 mb-2 m-auto border-2 border-slate-800 transition-all duration-300 ease-in-out rounded-xl hover:bg-gray-900/50"
+    //converting date format
+    let fDate;
+    if (todo.date !== "until completed") {
+      let date = new Date(todo.date);
+      fDate = date.toLocaleDateString("en", option);
+    } else {
+      fDate = "until completed";
+    }
+
+    indivisualTaskDisplay = document.createElement("div");
+    indivisualTaskDisplay.innerHTML = `<div id="taskStatus"
+          class="p-3 mb-5 md:mb-2 m-auto border-2 transition-all duration-300 ease-in-out rounded-xl  ${statusClass}"
         >
-          <p class="text-xl">${todo.title}</p>
+          <p class="text-xl ${statusClassText}">${todo.title}</p>
 
-          <p class="text-md mt-3 font-medium text-slate-600">Due <span>${fDate}</span></p>
+          <p class="text-md mt-3 font-medium ${statusDueDate}">
+            Due <span>${fDate}</span>
+          </p>
 
           <div class="flex py-3 gap-4">
-            <button id="taskCompleted" data-id="${index}"
-              class="flex items-center justify-between p-1 gap-2 text-sm hover:cursor-pointer hover:text-green-500"
+            <button data-id="${index}"
+              class="taskCompletedBtn flex items-center justify-between p-1 gap-2 text-sm hover:cursor-pointer transition duration-500 ${statusCompBtn}"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -44,10 +93,11 @@ const renderTodos = () => {
                   d="m8.354 10.354 7-7a.5.5 0 0 0-.708-.708L8 9.293 5.354 6.646a.5.5 0 1 0-.708.708l3 3a.5.5 0 0 0 .708 0"
                 />
               </svg>
-              <p >Mark as done</p>
+              <p>${marker}</p>
             </button>
-            <button id="taskDelete"
-              class="flex items-center justify-between p-1 gap-2 text-sm hover:cursor-pointer hover:text-red-600"
+            <button data-id="${index}"
+              id="taskDelete"
+              class="flex items-center justify-between p-1 gap-2 text-sm hover:cursor-pointer hover:text-red-600 transition duration-500 ${statusDelBtn}"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -64,26 +114,102 @@ const renderTodos = () => {
               <p>Delete</p>
             </button>
           </div>
-        </div>`;
-    todoDisplay.appendChild(div);
-    markCompleteBtns = document.querySelectorAll("#taskCompleted");
-    markCompleteBtns.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        console.log(e.target.getAttribute("data-id"));
-      });
-    });
+        </div>
+    `;
+
+    //adding elements to render
+    todoRenderDiv.appendChild(indivisualTaskDisplay);
+  });
+  //targetting mark as complete button
+  let taskCompleteBtns = document.querySelectorAll(".taskCompletedBtn");
+  taskCompleteBtns.forEach((task) => {
+    completeTask(task);
+  });
+
+  //targetting delete button
+  let deleteTaskBtns = document.querySelectorAll("#taskDelete");
+  deleteTaskBtns.forEach((task) => {
+    deleteTask(task);
   });
 };
 
-addTaskBtn.addEventListener("click", () => {
-  let task = {
-    title: taskTitleInput.value,
-    dueDate: dateInput.value,
-  };
-  todos.push(task);
-  console.log(todos);
-  taskTitleInput.value = "";
-  dateInput.value = "";
-  todoDisplay.innerHTML = "";
-  renderTodos();
+const completeTask = (task) => {
+  task.addEventListener("click", (e) => {
+    let index = e.currentTarget.getAttribute("data-id");
+    if (todos[index].status === "due") {
+      todos[index].status = "done";
+    } else {
+      todos[index].status = "due";
+    }
+
+    todoRenderDiv.innerHTML = "";
+    renderTodos();
+  });
+};
+const deleteTask = (task) => {
+  task.addEventListener("click", (e) => {
+    let index = e.currentTarget.getAttribute("data-id");
+    todos.splice(index, 1);
+    todoRenderDiv.innerHTML = "";
+    renderTodos();
+  });
+};
+
+taskInitBtn.addEventListener("click", () => {
+  // getting input to focus automatically when the dialog opens
+  requestAnimationFrame(() => {
+    //this waits for a second to render the changes in screen for a little while before implementing the call back
+    taskTitleInput.focus();
+  });
 });
+
+addTaskBtn.addEventListener("click", () => {
+  if (taskTitleInput.value.trim() !== "") {
+    addTask();
+    renderTodos();
+  } else {
+    displayError();
+  }
+});
+
+//adding sortable
+var el = todoRenderDiv;
+
+new Sortable(el, {
+  animation: 150,
+  ghostClass: "blue-background-class",
+});
+
+//trying to get task added on enter
+dialog.addEventListener("keydown", (e) => {
+  if (
+    e.key === "Enter" &&
+    (e.target === taskTitleInput || e.target === dateInput) &&
+    taskTitleInput.value.trim() !== ""
+  ) {
+    e.preventDefault();
+    addTask();
+    renderTodos();
+    document.getElementById("cancel").click();
+  } else if (
+    e.key === "Enter" &&
+    (e.target === taskTitleInput || e.target === dateInput) &&
+    taskTitleInput.value.trim() === ""
+  ) {
+    e.preventDefault();
+    displayError();
+
+    document.getElementById("cancel").click();
+  }
+});
+
+const displayError = () => {
+  document.getElementById("error").classList.remove("hidden");
+  document.getElementById("error").classList.add("flex");
+  document.getElementById("errorBg").classList.remove("hidden");
+  setTimeout(() => {
+    document.getElementById("error").classList.add("hidden");
+    document.getElementById("error").classList.remove("flex");
+    document.getElementById("errorBg").classList.add("hidden");
+  }, 500);
+};
